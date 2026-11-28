@@ -2,6 +2,7 @@ import { initializeApp } from 'firebase/app';
 import { initializeAppCheck, ReCaptchaEnterpriseProvider } from 'firebase/app-check';
 import {
   getAuth,
+  connectAuthEmulator,
   onAuthStateChanged,
   signInAnonymously,
   signInWithEmailAndPassword,
@@ -19,7 +20,7 @@ import {
   updateProfile,
   type User,
 } from 'firebase/auth';
-import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager } from 'firebase/firestore';
+import { initializeFirestore, connectFirestoreEmulator, persistentLocalCache, persistentMultipleTabManager } from 'firebase/firestore';
 import { getRemoteConfig, fetchAndActivate, getValue } from 'firebase/remote-config';
 
 const env = import.meta.env;
@@ -42,13 +43,18 @@ export const app = initializeApp(
     : firebaseConfig,
 );
 
+// Local development against the Firebase Emulator Suite (firebase emulators:start): no real data is touched.
+export const useEmulators = env.VITE_USE_EMULATORS === 'true';
+
 // --- App Check (required by Firebase AI Logic) ---------------------------
 // In development a debug token is used; register it in Firebase console > App Check > Apps > Manage debug tokens.
 if (env.DEV || env.VITE_APPCHECK_DEBUG === 'true') {
   (self as unknown as { FIREBASE_APPCHECK_DEBUG_TOKEN: boolean | string }).FIREBASE_APPCHECK_DEBUG_TOKEN =
     env.VITE_APPCHECK_DEBUG_TOKEN || true;
 }
-if (env.VITE_RECAPTCHA_ENTERPRISE_SITE_KEY) {
+if (useEmulators) {
+  // App Check has no emulator; the AI features fall back to "not scored yet" locally.
+} else if (env.VITE_RECAPTCHA_ENTERPRISE_SITE_KEY) {
   initializeAppCheck(app, {
     provider: new ReCaptchaEnterpriseProvider(env.VITE_RECAPTCHA_ENTERPRISE_SITE_KEY),
     isTokenAutoRefreshEnabled: true,
@@ -65,6 +71,10 @@ export const db = initializeFirestore(app, {
 
 // --- Auth: anonymous, with a display name. Teams are joined by code. ----------
 export const auth = getAuth(app);
+if (useEmulators) {
+  connectAuthEmulator(auth, `http://${env.VITE_EMULATOR_HOST || '127.0.0.1'}:9099`, { disableWarnings: true });
+  connectFirestoreEmulator(db, env.VITE_EMULATOR_HOST || '127.0.0.1', 8085);
+}
 export const watchUser = (cb: (u: User | null) => void) => onAuthStateChanged(auth, cb);
 export async function setDisplayName(name: string) {
   if (auth.currentUser) await updateProfile(auth.currentUser, { displayName: name });

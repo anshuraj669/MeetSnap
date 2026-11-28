@@ -49,6 +49,10 @@ import {
 } from './store';
 import { startCamera, stopCamera, captureFrame, fileToJpeg, thumbnail, cameraActive } from './camera';
 import { dictationSupported, dictation, startDictation, stopDictation } from './dictation';
+import { initFlags } from './flags';
+import { installTelemetry, setContext, track } from './telemetry';
+
+installTelemetry();
 
 type Tab = 'capture' | 'pipeline' | 'leads' | 'dashboard' | 'team';
 
@@ -273,6 +277,7 @@ async function saveLead() {
     sources: { ...(s.cardSource ? { card: s.cardSource } : {}), ...(noteSource ? { note: noteSource } : {}) },
   });
   seenLeads.add(lead.id);
+  track('lead saved', { lead: lead.id, score, has_email: Boolean(c.email) });
   resetCapture();
   toast(`${score === 'hot' ? 'Hot' : score === 'warm' ? 'Warm' : 'Cold'} lead saved: ${c.name || c.company}. ${s.online ? 'Writing the follow-up…' : 'The follow-up is written when you reconnect.'}`);
   render();
@@ -347,6 +352,7 @@ function moveStage(l: Lead, to: Stage) {
   } else {
     updateLead(teamId(), l.id, { status: to });
   }
+  track('lead moved', { lead: l.id, from, to });
   toast(`${l.contact.name || l.contact.company} moved to ${to === 'ready' ? 'Ready to send' : to[0].toUpperCase() + to.slice(1)}.`);
 }
 
@@ -440,6 +446,8 @@ async function startJoin(name: string, code: string) {
 }
 
 function onProfile(p: Profile) {
+  setContext({ team: p.teamId, role: p.role });
+  track('session started', { role: p.role });
   s.profile = p;
   s.profileLoaded = true;
   unwatchTeam?.();
@@ -1271,12 +1279,14 @@ onAiLog((e) => {
 // ---------------------------------------------------------------------------
 render();
 if (!configMissing) {
+  initFlags().then(render);
   loadRemoteConfig().then(render);
   deviceAvailability().then((nano) => set({ nano }));
   watchUser(async (user) => {
     unwatchTeam?.();
     unwatchLeads?.();
     Object.assign(s, { user, authReady: true, profile: null, profileLoaded: false, team: null, leads: [] });
+    setContext({ user: user?.uid.slice(0, 8), guest: user ? String(user.isAnonymous) : undefined });
     if (!user) return render(); // the auth screen
     render();
     try {

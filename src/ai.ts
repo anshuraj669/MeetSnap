@@ -8,7 +8,7 @@ import {
   type GenerativeModel,
   type Part,
 } from 'firebase/ai';
-import { app, rc } from './firebase';
+import { app, rc, useEmulators } from './firebase';
 import type { Contact, LeadNote, Research, EmailDraft, Score } from './store';
 
 const ai = getAI(app, { backend: new GoogleAIBackend() });
@@ -112,6 +112,7 @@ const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 function pickMode(task: string, fallback: InferenceMode): InferenceMode {
   if (!navigator.onLine) return InferenceMode.ONLY_ON_DEVICE; // no network: the cloud can't help
+  if (useEmulators) return InferenceMode.ONLY_ON_DEVICE; // local emulators: never call cloud Gemini (no App Check here)
   const v = rc.str(`meetsnap_${task}_mode`) as InferenceMode;
   return (Object.values(InferenceMode) as string[]).includes(v) ? v : fallback;
 }
