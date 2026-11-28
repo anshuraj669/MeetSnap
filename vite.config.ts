@@ -20,7 +20,8 @@ function tracebaseTelemetry(url: string, token: string, service: string): Plugin
       if (pos.line) {
         line = pos.line;
         col = (pos.column ?? 0) + 1;
-        if (pos.source) file = path.relative(root, path.resolve(root, pos.source.replace(/^\//, root + '/'))) || file;
+        // sources in the map are relative to the served file (store.ts next to /src/store.ts)
+        if (pos.source) file = path.relative(root, path.resolve(path.dirname(path.join(root, m[1])), pos.source)) || file;
       }
     }
     return frame.replace(m[0], `${file}:${line}:${col}`);
