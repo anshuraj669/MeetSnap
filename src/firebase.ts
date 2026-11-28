@@ -169,7 +169,7 @@ remoteConfig.defaultConfig = {
 };
 
 export async function loadRemoteConfig() {
-  if (!navigator.onLine) return;
+  if (!navigator.onLine || useEmulators) return; // Remote Config has no emulator: the defaults above apply
   try {
     await Promise.race([fetchAndActivate(remoteConfig), new Promise((r) => setTimeout(r, 3000))]);
   } catch (e) {
