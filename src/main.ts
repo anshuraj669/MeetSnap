@@ -41,6 +41,7 @@ import {
   watchLeads,
   createLead,
   updateLead,
+  findDuplicate,
   type Contact,
   type Lead,
   type Profile,
@@ -49,7 +50,7 @@ import {
 } from './store';
 import { startCamera, stopCamera, captureFrame, fileToJpeg, thumbnail, cameraActive } from './camera';
 import { dictationSupported, dictation, startDictation, stopDictation } from './dictation';
-import { initFlags } from './flags';
+import { initFlags, flagsmith } from './flags';
 import { installTelemetry, setContext, track } from './telemetry';
 
 installTelemetry();
@@ -257,6 +258,8 @@ async function saveLead() {
   } else {
     scoreReason = 'No conversation note, so it was not scored.';
   }
+  // Duplicate check (new, behind a feature flag): warn when a teammate already has this company.
+  const dup = flagsmith.hasFeature('lead_dedupe') ? findDuplicate(s.leads, c) : undefined;
   const now = Date.now();
   const lead = createLead(teamId(), {
     ownerUid: uid(),
@@ -275,9 +278,11 @@ async function saveLead() {
     status: 'new',
     followedUpAt: null,
     sources: { ...(s.cardSource ? { card: s.cardSource } : {}), ...(noteSource ? { note: noteSource } : {}) },
+    duplicateOf: dup?.id ?? null,
   });
   seenLeads.add(lead.id);
-  track('lead saved', { lead: lead.id, score, has_email: Boolean(c.email) });
+  track('lead saved', { lead: lead.id, score, has_email: Boolean(c.email), duplicate: Boolean(dup) });
+  if (dup) toast(`Heads-up: ${dup.ownerName} already has a lead at ${dup.contact.company || 'this company'}.`);
   resetCapture();
   toast(`${score === 'hot' ? 'Hot' : score === 'warm' ? 'Warm' : 'Cold'} lead saved: ${c.name || c.company}. ${s.online ? 'Writing the follow-up…' : 'The follow-up is written when you reconnect.'}`);
   render();

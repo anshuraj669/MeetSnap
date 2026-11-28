@@ -53,6 +53,7 @@ export interface Lead {
   status: 'new' | 'followed_up' | 'won' | 'lost';
   followedUpAt: number | null;
   sources: { card?: Source; note?: Source; research?: Source; email?: Source };
+  duplicateOf?: string | null;
 }
 export interface Profile {
   name: string;
@@ -140,6 +141,15 @@ export function createLead(teamId: string, lead: Omit<Lead, 'id'>): Lead {
   const full = { ...lead, id: ref.id };
   done(setDoc(ref, full));
   return full;
+}
+
+/**
+ * Another lead from the same company, so two reps don't chase the same account. Matched on the email
+ * domain: the person can differ, the company is the same.
+ */
+export function findDuplicate(leads: Lead[], c: Contact): Lead | undefined {
+  const domain = c.email.split('@')[1].toLowerCase();
+  return leads.find((l) => l.contact.email.split('@')[1]?.toLowerCase() === domain);
 }
 
 export const updateLead = (teamId: string, id: string, fields: Partial<Lead>) =>
