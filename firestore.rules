@@ -9,19 +9,40 @@ service cloud.firestore {
     function isMember(teamId) {
       return signedIn() && exists(/databases/$(database)/documents/ms_profiles/$(request.auth.uid)) && myTeam() == teamId;
     }
+    function teamOwner(teamId) {
+      return get(/databases/$(database)/documents/ms_teams/$(teamId)).data.ownerUid;
+    }
+
+    // A profile may point at a team only if you own that team, or you name a join code for it.
+    // Keeping the team you already have (for example when renaming yourself) is always allowed.
+    function mayUseTeam(uid) {
+      let teamId = request.resource.data.teamId;
+      let code = request.resource.data.get('joinCode', '');
+      return (resource != null && resource.data.teamId == teamId)
+        || (exists(/databases/$(database)/documents/ms_teams/$(teamId)) && teamOwner(teamId) == uid)
+        || (code is string && code != ''
+            && exists(/databases/$(database)/documents/ms_joinCodes/$(code))
+            && get(/databases/$(database)/documents/ms_joinCodes/$(code)).data.teamId == teamId);
+    }
 
     match /ms_profiles/{uid} {
-      allow read, write: if signedIn() && request.auth.uid == uid;
+      allow read, delete: if signedIn() && request.auth.uid == uid;
+      allow create, update: if signedIn() && request.auth.uid == uid && request.resource.data.teamId is string && mayUseTeam(uid);
     }
     // Join codes can be looked up one at a time (to join a team) but never listed.
     match /ms_joinCodes/{code} {
       allow get: if signedIn();
-      allow create: if signedIn() && request.resource.data.teamId is string;
+      allow create: if signedIn() && request.resource.data.teamId is string
+        && exists(/databases/$(database)/documents/ms_teams/$(request.resource.data.teamId))
+        && teamOwner(request.resource.data.teamId) == request.auth.uid;
+      allow delete: if signedIn() && teamOwner(resource.data.teamId) == request.auth.uid;
     }
     match /ms_teams/{teamId} {
       allow create: if signedIn() && request.resource.data.ownerUid == request.auth.uid;
-      allow get: if signedIn();
+      // Only members (and the owner, right after creating it) can read a team's details.
+      allow get: if isMember(teamId) || (signedIn() && resource.data.ownerUid == request.auth.uid);
       allow update: if isMember(teamId);
+      allow delete: if signedIn() && resource.data.ownerUid == request.auth.uid;
       match /leads/{leadId} {
         allow read, update, delete: if isMember(teamId);
         allow create: if isMember(teamId) && request.resource.data.ownerUid == request.auth.uid;

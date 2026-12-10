@@ -2,6 +2,7 @@ import { initializeApp } from 'firebase/app';
 import { initializeAppCheck, ReCaptchaEnterpriseProvider } from 'firebase/app-check';
 import {
   getAuth,
+  connectAuthEmulator,
   onAuthStateChanged,
   signInAnonymously,
   signInWithEmailAndPassword,
@@ -16,10 +17,11 @@ import {
   signInWithRedirect,
   signInWithCredential,
   signOut,
+  deleteUser,
   updateProfile,
   type User,
 } from 'firebase/auth';
-import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager } from 'firebase/firestore';
+import { initializeFirestore, connectFirestoreEmulator, persistentLocalCache, persistentMultipleTabManager } from 'firebase/firestore';
 import { getRemoteConfig, fetchAndActivate, getValue } from 'firebase/remote-config';
 
 const env = import.meta.env;
@@ -42,13 +44,18 @@ export const app = initializeApp(
     : firebaseConfig,
 );
 
+// Local development against the Firebase Emulator Suite (firebase emulators:start): no real data is touched.
+export const useEmulators = env.VITE_USE_EMULATORS === 'true';
+
 // --- App Check (required by Firebase AI Logic) ---------------------------
 // In development a debug token is used; register it in Firebase console > App Check > Apps > Manage debug tokens.
 if (env.DEV || env.VITE_APPCHECK_DEBUG === 'true') {
   (self as unknown as { FIREBASE_APPCHECK_DEBUG_TOKEN: boolean | string }).FIREBASE_APPCHECK_DEBUG_TOKEN =
     env.VITE_APPCHECK_DEBUG_TOKEN || true;
 }
-if (env.VITE_RECAPTCHA_ENTERPRISE_SITE_KEY) {
+if (useEmulators) {
+  // App Check has no emulator; the AI features fall back to "not scored yet" locally.
+} else if (env.VITE_RECAPTCHA_ENTERPRISE_SITE_KEY) {
   initializeAppCheck(app, {
     provider: new ReCaptchaEnterpriseProvider(env.VITE_RECAPTCHA_ENTERPRISE_SITE_KEY),
     isTokenAutoRefreshEnabled: true,
@@ -65,6 +72,10 @@ export const db = initializeFirestore(app, {
 
 // --- Auth: anonymous, with a display name. Teams are joined by code. ----------
 export const auth = getAuth(app);
+if (useEmulators) {
+  connectAuthEmulator(auth, `http://${env.VITE_EMULATOR_HOST || '127.0.0.1'}:9099`, { disableWarnings: true });
+  connectFirestoreEmulator(db, env.VITE_EMULATOR_HOST || '127.0.0.1', 8085);
+}
 export const watchUser = (cb: (u: User | null) => void) => onAuthStateChanged(auth, cb);
 export async function setDisplayName(name: string) {
   if (auth.currentUser) await updateProfile(auth.currentUser, { displayName: name });
@@ -75,6 +86,13 @@ export const signInWithEmail = (email: string, password: string) => signInWithEm
 export const resetPassword = (email: string) => sendPasswordResetEmail(auth, email.trim());
 export const resendVerification = () => (auth.currentUser ? sendEmailVerification(auth.currentUser) : Promise.resolve());
 export const logout = () => signOut(auth);
+
+/**
+ * Firebase only deletes an account that signed in recently. Checked before any data is deleted, so a
+ * stale session asks to sign in again instead of leaving an account with its data half gone.
+ */
+export const recentlySignedIn = (u: User) => Date.now() - new Date(u.metadata.lastSignInTime ?? 0).getTime() < 4 * 60_000;
+export const deleteAccount = () => (auth.currentUser ? deleteUser(auth.currentUser) : Promise.resolve());
 
 /**
  * Continue with Google. A guest keeps their uid (and so their team and leads) by linking the Google
@@ -140,6 +158,7 @@ export function authErrorMessage(e: unknown): string {
     'auth/popup-blocked': 'The browser blocked the Google sign-in window. Allow pop-ups for this site and try again.',
     'auth/unauthorized-domain': 'This domain is not authorized for sign-in (Firebase console → Authentication → Settings → Authorized domains).',
     'auth/account-exists-with-different-credential': 'This email already has an account with a password. Sign in with your email and password instead.',
+    'auth/requires-recent-login': 'For your security, sign out, sign in again and then delete your account.',
     'auth/admin-restricted-operation': 'Guest mode is not enabled yet (Firebase console → Authentication → Anonymous).',
   };
   return map[code] ?? (e instanceof Error ? e.message : String(e));
@@ -159,7 +178,7 @@ remoteConfig.defaultConfig = {
 };
 
 export async function loadRemoteConfig() {
-  if (!navigator.onLine) return;
+  if (!navigator.onLine || useEmulators) return; // Remote Config has no emulator: the defaults above apply
   try {
     await Promise.race([fetchAndActivate(remoteConfig), new Promise((r) => setTimeout(r, 3000))]);
   } catch (e) {

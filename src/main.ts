@@ -12,6 +12,8 @@ import {
   signInWithGoogle,
   resendVerification,
   logout,
+  deleteAccount,
+  recentlySignedIn,
   authErrorMessage,
 } from './firebase';
 import { viewDashboard, mailtoFor, statusBadge, scoreBadge, sourceBadge, type Filter } from './dashboard';
@@ -41,6 +43,9 @@ import {
   watchLeads,
   createLead,
   updateLead,
+  deleteLead,
+  deleteMyData,
+  findDuplicate,
   type Contact,
   type Lead,
   type Profile,
@@ -49,6 +54,9 @@ import {
 } from './store';
 import { startCamera, stopCamera, captureFrame, fileToJpeg, thumbnail, cameraActive } from './camera';
 import { dictationSupported, dictation, startDictation, stopDictation } from './dictation';
+import { installTelemetry, setContext, track } from './telemetry';
+
+installTelemetry();
 
 type Tab = 'capture' | 'pipeline' | 'leads' | 'dashboard' | 'team';
 
@@ -253,6 +261,8 @@ async function saveLead() {
   } else {
     scoreReason = 'No conversation note, so it was not scored.';
   }
+  // Duplicate check: the same person already captured, or a teammate already working this company.
+  const dup = findDuplicate(s.leads, c);
   const now = Date.now();
   const lead = createLead(teamId(), {
     ownerUid: uid(),
@@ -271,8 +281,18 @@ async function saveLead() {
     status: 'new',
     followedUpAt: null,
     sources: { ...(s.cardSource ? { card: s.cardSource } : {}), ...(noteSource ? { note: noteSource } : {}) },
+    duplicateOf: dup?.kind === 'person' ? dup.lead.id : null,
   });
   seenLeads.add(lead.id);
+  track('lead saved', { lead: lead.id, score, has_email: Boolean(c.email), duplicate: dup?.kind ?? 'none' });
+  if (dup) {
+    const who = dup.lead.ownerUid === uid() ? 'You already have' : `${dup.lead.ownerName} already has`;
+    toast(
+      dup.kind === 'person'
+        ? `Possible duplicate (${dup.why}): ${who} ${dup.lead.contact.name || dup.lead.contact.company || 'this contact'}.`
+        : `Heads-up: ${who} a lead at ${dup.lead.contact.company || 'this company'}.`,
+    );
+  }
   resetCapture();
   toast(`${score === 'hot' ? 'Hot' : score === 'warm' ? 'Warm' : 'Cold'} lead saved: ${c.name || c.company}. ${s.online ? 'Writing the follow-up…' : 'The follow-up is written when you reconnect.'}`);
   render();
@@ -347,6 +367,7 @@ function moveStage(l: Lead, to: Stage) {
   } else {
     updateLead(teamId(), l.id, { status: to });
   }
+  track('lead moved', { lead: l.id, from, to });
   toast(`${l.contact.name || l.contact.company} moved to ${to === 'ready' ? 'Ready to send' : to[0].toUpperCase() + to.slice(1)}.`);
 }
 
@@ -440,6 +461,8 @@ async function startJoin(name: string, code: string) {
 }
 
 function onProfile(p: Profile) {
+  setContext({ team: p.teamId, role: p.role });
+  track('session started', { role: p.role });
   s.profile = p;
   s.profileLoaded = true;
   unwatchTeam?.();
@@ -629,6 +652,7 @@ function viewAuth() {
         </ul>
       </div>
       <p class="auth-foot">Hybrid AI with Firebase AI Logic · <a href="/privacy">Privacy</a> · <a href="/terms">Terms</a></p>
+      <p class="auth-foot small">This site is protected by reCAPTCHA. The Google <a href="https://policies.google.com/privacy" target="_blank" rel="noopener">Privacy Policy</a> and <a href="https://policies.google.com/terms" target="_blank" rel="noopener">Terms of Service</a> apply.</p>
     </aside>
     <main class="auth-main">
       <div class="auth-card">
@@ -789,6 +813,14 @@ function viewDashboardTab() {
 
 const webUrl = (w: string) => (/^https?:\/\//i.test(w) ? w : `https://${w}`);
 
+/** "Possible duplicate of …" with a link to the original, when that lead still exists. */
+function duplicateNote(l: Lead) {
+  const orig = l.duplicateOf ? leadById(l.duplicateOf) : undefined;
+  if (!orig) return '';
+  const name = orig.contact.name || orig.contact.company || 'another lead';
+  return `<div class="alert warn">${icon('alert', 16)}<div>Possible duplicate of <button class="link" data-a="open" data-id="${orig.id}">${esc(name)}</button>, captured by ${esc(orig.ownerName)}.</div></div>`;
+}
+
 function viewLeadPanel(l: Lead) {
   const c = l.contact;
   const mail = mailtoFor(l);
@@ -825,12 +857,14 @@ function viewLeadPanel(l: Lead) {
     <div class="panel-head">
       ${l.cardThumb ? `<img class="person-thumb" src="${l.cardThumb}" alt="Business card"/>` : `<span class="person-initials">${esc(initials(name))}</span>`}
       <div style="min-width:0;flex:1"><h2>${esc(name)}</h2><p class="muted">${esc([c.title, c.company].filter(Boolean).join(' · ') || 'No title or company')}</p></div>
+      <button class="btn btn-ghost icon-btn btn-danger" data-a="delete-lead" data-id="${l.id}" aria-label="Delete this lead" title="Delete this lead">${icon('trash', 18)}</button>
       <button class="btn btn-ghost icon-btn" data-a="close-panel" aria-label="Close">${icon('x', 18)}</button>
     </div>
     <div class="panel-stage">${stagePicker(l)}</div>
     <div class="panel-body">
       <div class="row wrap">${scoreBadge(l.score)}${statusBadge(l, s.online, uid())}${sourceBadge(l.sources.note)}</div>
       <div class="reason">${icon('info', 16)}<div>${esc(l.scoreReason)}</div></div>
+      ${duplicateNote(l)}
       <div class="contact-actions">
         ${c.email ? `<a class="btn btn-sm" href="mailto:${esc(c.email)}">${icon('mail', 14)} ${esc(c.email)}</a>` : ''}
         ${c.phone ? `<a class="btn btn-sm" href="tel:${esc(c.phone)}">${icon('phone', 14)} ${esc(c.phone)}</a>` : ''}
@@ -907,6 +941,10 @@ function viewTeam() {
           <button class="btn" data-a="save-name">Save name</button>
           <button class="btn btn-ghost btn-danger" data-a="logout" style="margin-left:auto">${icon('logout', 16)} ${guest ? 'End session' : 'Sign out'}</button>
         </div>
+      </div>
+      <div class="card">
+        <div class="card-head"><div><h3>Delete your ${guest ? 'data' : 'account'}</h3><p class="card-sub">Deletes ${guest ? 'this guest session' : 'your account'}, your profile and the leads you captured in this team. Your team's other leads are kept. This can't be undone.</p></div></div>
+        <div class="card-foot row"><button class="btn btn-danger" data-a="delete-account">${icon('trash', 16)} Delete ${guest ? 'my data' : 'my account'}</button></div>
       </div>
     </div>
   </div>`;
@@ -1170,8 +1208,39 @@ root.addEventListener('click', async (ev) => {
       return set({ log: [] });
     case 'dismiss':
       return set({ error: null });
+    case 'delete-lead': {
+      const l = leadById(id);
+      if (!l || !confirm(`Delete the lead "${l.contact.name || l.contact.company || 'Unknown'}" for everyone on your team? This can't be undone.`)) return;
+      deleteLead(teamId(), l.id);
+      s.leads = s.leads.filter((x) => x.id !== l.id);
+      set({ leadId: null });
+      return toast('Lead deleted.');
+    }
+    case 'delete-account':
+      return deleteAccountNow();
   }
 });
+
+async function deleteAccountNow() {
+  const u = s.user;
+  if (!u) return;
+  if (!s.online) return set({ error: 'Deleting your account needs a connection.' });
+  // Firebase only deletes accounts that signed in recently: check before deleting any data.
+  if (!u.isAnonymous && !recentlySignedIn(u))
+    return set({ error: 'For your security, sign out, sign in again and then delete your account.' });
+  if (!confirm(`Delete ${u.isAnonymous ? 'your guest data' : 'your MeetSnap account'} and the leads you captured? This can't be undone.`)) return;
+  const ok = await guard('Deleting your account…', async () => {
+    await deleteMyData(u.uid, s.profile);
+    await deleteAccount().catch((e) => {
+      // A guest can't sign in again: their data is already gone, so ending the session is enough.
+      if (!u.isAnonymous) throw new Error(authErrorMessage(e));
+    });
+    return true;
+  });
+  if (!ok) return;
+  await signOutNow();
+  toast('Your account and data were deleted.');
+}
 
 root.addEventListener('input', (ev) => {
   const t = ev.target as HTMLInputElement;
@@ -1277,6 +1346,7 @@ if (!configMissing) {
     unwatchTeam?.();
     unwatchLeads?.();
     Object.assign(s, { user, authReady: true, profile: null, profileLoaded: false, team: null, leads: [] });
+    setContext({ user: user?.uid.slice(0, 8), guest: user ? String(user.isAnonymous) : undefined });
     if (!user) return render(); // the auth screen
     render();
     try {

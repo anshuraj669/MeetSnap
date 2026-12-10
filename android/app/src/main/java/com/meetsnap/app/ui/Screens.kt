@@ -34,6 +34,7 @@ import androidx.compose.material.icons.automirrored.outlined.List
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Cloud
 import androidx.compose.material.icons.filled.Download
@@ -181,6 +182,16 @@ fun TopBar(vm: AppViewModel, open: Lead?) {
                 }
             },
             actions = {
+                if (open != null) {
+                    var confirm by remember { mutableStateOf(false) }
+                    IconButton(onClick = { confirm = true }) { Icon(Icons.Filled.Delete, "Delete this lead", tint = c.danger) }
+                    if (confirm) ConfirmDialog(
+                        "Delete this lead?",
+                        "\"${open.contact.name.ifBlank { open.contact.company.ifBlank { "Unknown" } }}\" is deleted for everyone on your team. This can't be undone.",
+                        "Delete",
+                        onDismiss = { confirm = false },
+                    ) { confirm = false; vm.deleteLead(open) }
+                }
                 AiChip(vm)
                 Spacer(Modifier.width(6.dp))
                 AccountMenu(vm)
@@ -614,8 +625,45 @@ fun TeamScreen(vm: AppViewModel) {
                 GhostButton(if (vm.isGuest) "End session" else "Sign out", c.danger, Icons.AutoMirrored.Filled.Logout) { vm.signOut() }
             }
         }
+        DeleteAccountCard(vm)
         Spacer(Modifier.height(4.dp))
     }
+}
+
+/** Deleting the account from inside the app (required by Google Play for apps with sign-up). */
+@Composable
+private fun DeleteAccountCard(vm: AppViewModel) {
+    val c = ms()
+    var confirm by remember { mutableStateOf(false) }
+    val what = if (vm.isGuest) "data" else "account"
+    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).border(1.dp, c.border, RoundedCornerShape(12.dp)).background(c.surface).padding(16.dp)) {
+        Text("Delete your $what", fontWeight = FontWeight.SemiBold, fontSize = 15.sp, color = c.text)
+        Spacer(Modifier.height(4.dp))
+        Text(
+            "Deletes ${if (vm.isGuest) "this guest session" else "your account"}, your profile and the leads you captured in this team. Your team's other leads are kept. This can't be undone.",
+            color = c.muted, fontSize = 13.sp,
+        )
+        Spacer(Modifier.height(10.dp))
+        GhostButton("Delete my $what", c.danger, Icons.Filled.Delete) { confirm = true }
+    }
+    if (confirm) ConfirmDialog(
+        "Delete your $what?",
+        "Your profile and the leads you captured are deleted from MeetSnap. This can't be undone.",
+        "Delete",
+        onDismiss = { confirm = false },
+    ) { confirm = false; vm.deleteAccount() }
+}
+
+@Composable
+private fun ConfirmDialog(title: String, text: String, action: String, onDismiss: () -> Unit, onConfirm: () -> Unit) {
+    val c = ms()
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(title) },
+        text = { Text(text) },
+        confirmButton = { TextButton(onClick = onConfirm) { Text(action, color = c.danger, fontWeight = FontWeight.SemiBold) } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
+    )
 }
 
 @Composable
