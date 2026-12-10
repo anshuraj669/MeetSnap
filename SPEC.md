@@ -9,7 +9,7 @@ keys with `meetsnap_` (except `cloud_model*`).
 ## Firestore
 
 ```
-ms_profiles/{uid}          { name: string, teamId: string, role: "manager" | "rep", updatedAt: number }
+ms_profiles/{uid}          { name: string, teamId: string, role: "manager" | "rep", updatedAt: number, joinCode?: string }  // joinCode: code used to join (rules check it); absent for the owner
 ms_joinCodes/{CODE}        { teamId: string, createdAt: number }            // CODE = 6 chars A-Z2-9, upper-case
 ms_teams/{teamId}          { name, joinCode, ownerUid, sellerCompany, offering, event, createdAt }
 ms_teams/{teamId}/leads/{leadId}  Lead (below)

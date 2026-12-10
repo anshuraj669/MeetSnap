@@ -9,7 +9,7 @@
 <header><div><a class="brand" href="/"><img src="/favicon.svg" alt="" />MeetSnap</a><nav><a href="/">Open the app</a><a href="/terms">Terms</a></nav></div></header>
 <main>
   <h1>Privacy Policy</h1>
-  <p class="updated">Last updated: November 26, 2026</p>
+  <p class="updated">Last updated: December 10, 2026</p>
 
   <div class="box">MeetSnap is a free, open-source app by Anshu Raj, built for the #BuildHybridAI 2026 hackathon. It helps salespeople capture business contacts at events, qualify them with AI and write follow-up emails. This page explains what data MeetSnap handles and why.</div>
 
@@ -19,7 +19,13 @@
     <li><b>Team details:</b> your team name, your company, what you sell, the event name, and a join code.</li>
     <li><b>Leads you capture:</b> the contact details you scan or type (for example name, job title, company, email, phone, website), your notes about the conversation, a small thumbnail of the business card, and the AI-generated qualification, company summary and email draft.</li>
     <li><b>Voice notes:</b> turned into text. MeetSnap does not store audio. Speech recognition runs on your device where the platform supports it; otherwise your browser's or phone's speech service is used, under its own privacy terms.</li>
-    <li><b>Technical data:</b> Firebase App Check tokens that protect the service from abuse, and a local log of AI requests (stored only on your device).</li>
+    <li><b>Technical data:</b>
+      <ul>
+        <li>Firebase App Check tokens that protect the service from abuse. On the web, App Check uses Google reCAPTCHA Enterprise, which collects hardware and software information (such as device and browser details) and how you use the page, and sends it to Google to tell people from bots. On Android, App Check uses Google Play Integrity, which checks with Google Play that the app and device are genuine. Use of reCAPTCHA is subject to the Google <a href="https://policies.google.com/privacy" rel="noopener">Privacy Policy</a> and <a href="https://policies.google.com/terms" rel="noopener">Terms of Service</a>.</li>
+        <li>Firebase Remote Config, which the app uses to fetch its settings (such as which AI model to use). It sends Google an app-installation identifier.</li>
+        <li>A log of AI requests, stored only on your device.</li>
+      </ul>
+    </li>
   </ul>
 
   <h2>2. How AI processes your data</h2>
@@ -37,17 +43,24 @@
   <ul>
     <li>Leads are visible to members of your team (people who joined with your team's code).</li>
     <li>We do not sell your data and MeetSnap shows no ads.</li>
-    <li>Data is shared only with the service providers that run MeetSnap: Google (Firebase and the Gemini API).</li>
+    <li>Data is shared only with Google, the service provider that runs MeetSnap: Firebase (Authentication, Cloud Firestore, Hosting, App Check, Remote Config), reCAPTCHA Enterprise (web), Play Integrity (Android) and the Gemini API. See the <a href="https://policies.google.com/privacy" rel="noopener">Google Privacy Policy</a> and the <a href="https://firebase.google.com/support/privacy" rel="noopener">Firebase privacy information</a>.</li>
   </ul>
 
   <h2>5. Contacts you capture</h2>
   <p>When you store someone else's business contact details, you are responsible for having a lawful reason to do so (for example, they gave you their card to be contacted) and for following the rules that apply to your sales outreach.</p>
 
   <h2>6. Security</h2>
-  <p>Data is sent over HTTPS. Firebase App Check limits the AI service to the genuine app, and Firestore security rules let you read and write only your own profile and your own team's leads.</p>
+  <p>Data is sent over HTTPS. Firebase App Check limits the AI service to the genuine app, and Firestore security rules let you read and write only your own profile, your own team's details and your own team's leads. Joining a team requires its join code.</p>
 
   <h2>7. Keeping and deleting data</h2>
-  <p>Data is kept until it is deleted. Signing out keeps your leads in your account. To ask for your account and data to be deleted, open an issue at <a href="https://github.com/anshuraj669/MeetSnap/issues" rel="noopener">github.com/anshuraj669/MeetSnap/issues</a> asking us to contact you. Please don't post personal details in the public issue.</p>
+  <ul>
+    <li><b>How long we keep it:</b> your account, profile and leads are kept for as long as your account exists, so your team can keep working with them. Signing out keeps your leads in your account. A team's leads are kept until a member of the team deletes them.</li>
+    <li><b>Deleting a lead:</b> any member of your team can delete a lead from the lead's page. It is deleted for the whole team.</li>
+    <li><b>Deleting your account:</b> in the app, open <i>Team &amp; settings</i> and choose <i>Delete my account</i> (guests: <i>Delete my data</i>). This deletes your account, your profile and the leads you captured in your current team. If you own the team and no one else has leads in it, the team is deleted too. Leads you captured for a team you have since left stay with that team; ask its manager to delete them. See <a href="/delete-account">how to delete your account</a>.</li>
+    <li><b>By email:</b> if you can't use the app, email <a href="mailto:anshuraj.is.dev@gmail.com">anshuraj.is.dev@gmail.com</a> from the address on your account, and we will delete your account and data within 30 days.</li>
+    <li>Deleted data is removed from the live database at once. Google may keep it in encrypted backups for a limited time before it is erased.</li>
+    <li>The AI request log on your device is kept until you reset it or clear the app's data.</li>
+  </ul>
 
   <h2>8. Children</h2>
   <p>MeetSnap is a business tool and is not intended for anyone under 16.</p>
@@ -56,7 +69,7 @@
   <p>We may update this policy. The date at the top shows the latest version.</p>
 
   <h2>10. Contact</h2>
-  <p>Questions: <a href="https://github.com/anshuraj669/MeetSnap/issues" rel="noopener">github.com/anshuraj669/MeetSnap/issues</a>.</p>
+  <p>Questions about privacy, or requests to see, correct or delete your data: <a href="mailto:anshuraj.is.dev@gmail.com">anshuraj.is.dev@gmail.com</a>. For bugs and feature requests, use <a href="https://github.com/anshuraj669/MeetSnap/issues" rel="noopener">github.com/anshuraj669/MeetSnap/issues</a>; please don't post personal details there.</p>
 
   <footer>© 2026 Anshu Raj · <a href="/terms">Terms of Service</a> · Source code under the Apache License 2.0</footer>
 </main>

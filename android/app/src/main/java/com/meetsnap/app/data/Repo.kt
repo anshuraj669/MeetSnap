@@ -136,7 +136,7 @@ class Repo {
         val snap = withTimeoutOrNull(10_000) { codes().document(code.trim().uppercase()).get(FsSource.SERVER).await() }
             ?: error("Couldn't reach the server. Joining a team needs a connection.")
         val teamId = snap.getString("teamId") ?: return null
-        profiles().document(uid).set(Profile(name, teamId, "rep", System.currentTimeMillis())).await()
+        profiles().document(uid).set(Profile(name, teamId, "rep", System.currentTimeMillis(), snap.id)).await()
         return teamId
     }
 
@@ -162,4 +162,35 @@ class Repo {
 
     fun updateLead(teamId: String, id: String, fields: Map<String, Any?>) =
         fire(leads(teamId).document(id).update(fields + ("updatedAt" to System.currentTimeMillis())))
+
+    fun deleteLead(teamId: String, id: String) = fire(leads(teamId).document(id).delete())
+
+    // -- Account deletion ---------------------------------------------------------------------
+    /** Firebase only deletes an account that signed in recently: checked before any data is deleted. */
+    fun recentlySignedIn(): Boolean {
+        val last = auth.currentUser?.metadata?.lastSignInTimestamp ?: return false
+        return System.currentTimeMillis() - last < 4 * 60_000
+    }
+
+    /**
+     * Deletes the leads this person captured in their current team, their profile and, if they own the team
+     * and nobody else has leads in it, the team and its join code. Then deletes the Firebase account
+     * (a guest whose account can't be deleted is signed out instead; their data is already gone).
+     */
+    suspend fun deleteAccount(uid: String, teamId: String?) {
+        if (!teamId.isNullOrBlank()) {
+            val mine = leads(teamId).whereEqualTo("ownerUid", uid).get(FsSource.SERVER).await().documents
+            mine.chunked(400).forEach { chunk -> db.runBatch { b -> chunk.forEach { b.delete(it.reference) } }.await() }
+            val team = teams().document(teamId).get(FsSource.SERVER).await()
+            val others = leads(teamId).limit(1).get(FsSource.SERVER).await()
+            if (team.exists() && team.getString("ownerUid") == uid && others.isEmpty) {
+                team.getString("joinCode")?.takeIf { it.isNotBlank() }?.let { codes().document(it).delete().await() }
+                team.reference.delete().await()
+            }
+        }
+        profiles().document(uid).delete().await()
+        val user = auth.currentUser ?: return
+        try { user.delete().await() } catch (e: Exception) { if (!user.isAnonymous) throw e }
+        auth.signOut()
+    }
 }

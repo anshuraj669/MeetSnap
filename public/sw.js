@@ -15,7 +15,12 @@ self.addEventListener('fetch', (e) => {
     // Network first for the page, fall back to the cached shell.
     e.respondWith(
       fetch(e.request)
-        .then((r) => { caches.open(CACHE).then((c) => c.put('/index.html', r.clone())); return r; })
+        .then((r) => {
+          // Only the app itself is the offline shell, not the legal pages.
+          const legal = /^\/(privacy|terms|delete-account)(\.html)?$/.test(url.pathname);
+          if (r.ok && !legal) { const copy = r.clone(); caches.open(CACHE).then((c) => c.put('/index.html', copy)); }
+          return r;
+        })
         .catch(() => caches.match('/index.html')),
     );
     return;

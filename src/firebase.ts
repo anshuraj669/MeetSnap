@@ -17,6 +17,7 @@ import {
   signInWithRedirect,
   signInWithCredential,
   signOut,
+  deleteUser,
   updateProfile,
   type User,
 } from 'firebase/auth';
@@ -87,6 +88,13 @@ export const resendVerification = () => (auth.currentUser ? sendEmailVerificatio
 export const logout = () => signOut(auth);
 
 /**
+ * Firebase only deletes an account that signed in recently. Checked before any data is deleted, so a
+ * stale session asks to sign in again instead of leaving an account with its data half gone.
+ */
+export const recentlySignedIn = (u: User) => Date.now() - new Date(u.metadata.lastSignInTime ?? 0).getTime() < 4 * 60_000;
+export const deleteAccount = () => (auth.currentUser ? deleteUser(auth.currentUser) : Promise.resolve());
+
+/**
  * Continue with Google. A guest keeps their uid (and so their team and leads) by linking the Google
  * account to it. If that Google account already has a MeetSnap account, we sign in to it instead
  * (the guest's data is not merged).
@@ -150,6 +158,7 @@ export function authErrorMessage(e: unknown): string {
     'auth/popup-blocked': 'The browser blocked the Google sign-in window. Allow pop-ups for this site and try again.',
     'auth/unauthorized-domain': 'This domain is not authorized for sign-in (Firebase console → Authentication → Settings → Authorized domains).',
     'auth/account-exists-with-different-credential': 'This email already has an account with a password. Sign in with your email and password instead.',
+    'auth/requires-recent-login': 'For your security, sign out, sign in again and then delete your account.',
     'auth/admin-restricted-operation': 'Guest mode is not enabled yet (Firebase console → Authentication → Anonymous).',
   };
   return map[code] ?? (e instanceof Error ? e.message : String(e));

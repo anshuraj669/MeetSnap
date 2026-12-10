@@ -53,6 +53,7 @@ data class Lead(
     var status: String = "new", // new | followed_up | won | lost
     var followedUpAt: Long? = null,
     var sources: Map<String, String> = emptyMap(), // card/note/research/email -> on_device | in_cloud
+    var duplicateOf: String? = null, // id of the lead for the same person, when one existed at capture
 )
 
 data class Team(
@@ -71,6 +72,7 @@ data class Profile(
     var teamId: String = "",
     var role: String = "manager", // manager | rep
     var updatedAt: Long = 0,
+    var joinCode: String = "", // the code used to join (security rules check it); empty for the team's owner
 )
 
 // ---- AI JSON shapes (SPEC "Prompts") --------------------------------------------------------

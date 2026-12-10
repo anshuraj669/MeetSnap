@@ -26,6 +26,8 @@ import com.meetsnap.app.data.AiLogEntry
 import com.meetsnap.app.data.Contact
 import com.meetsnap.app.data.Email
 import com.meetsnap.app.data.Lead
+import com.meetsnap.app.data.Duplicate
+import com.meetsnap.app.data.findDuplicate
 import com.meetsnap.app.data.Note
 import com.meetsnap.app.data.Profile
 import com.meetsnap.app.data.Repo
@@ -304,6 +306,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             code == "ERROR_INVALID_EMAIL" -> "That email address doesn't look right."
             code == "ERROR_USER_NOT_FOUND" -> "No account with this email. Create one instead."
             code == "ERROR_USER_DISABLED" -> "This account has been disabled."
+            code == "ERROR_REQUIRES_RECENT_LOGIN" -> "For your security, sign out, sign in again and then delete your account."
             e is com.google.firebase.auth.FirebaseAuthInvalidCredentialsException || code == "ERROR_WRONG_PASSWORD" || code == "ERROR_INVALID_CREDENTIAL" ->
                 "Wrong email or password."
             code == "ERROR_TOO_MANY_REQUESTS" || e is com.google.firebase.FirebaseTooManyRequestsException -> "Too many attempts. Wait a minute and try again."
@@ -453,6 +456,8 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         val note = transcript.trim()
         if (c.name.isBlank() && c.company.isBlank()) { error = "Add at least a name or a company."; return }
         guard("Qualifying lead…") {
+            // Duplicate check: the same person already captured, or a teammate already working this company.
+            val dup = findDuplicate(leads.toList(), c)
             val now = System.currentTimeMillis()
             val lead = Lead(
                 id = repo.newLeadId(t.id), ownerUid = myUid, ownerName = myName, event = t.event,
@@ -460,6 +465,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                 note = Note(transcript = note), score = "warm", scoreReason = "",
                 cloudStatus = "pending", status = "new",
                 sources = buildMap { cardSource?.let { put("card", it.wire) } },
+                duplicateOf = dup?.takeIf { it.kind == Duplicate.Kind.PERSON }?.lead?.id,
             )
             // Qualify now if we can (Nano works offline); otherwise the queue does it later.
             try {
@@ -472,6 +478,12 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             repo.saveLead(t.id, lead)
             savedCount++
             toast = "${scoreLabel(lead.score)} lead saved: ${c.name.ifBlank { c.company }}"
+            if (dup != null) {
+                val who = if (dup.lead.ownerUid == myUid) "You already have" else "${dup.lead.ownerName} already has"
+                val o = dup.lead.contact
+                toast = if (dup.kind == Duplicate.Kind.PERSON) "Saved. Possible duplicate (${dup.why}): $who ${o.name.ifBlank { o.company.ifBlank { "this contact" } }}."
+                else "Saved. Heads-up: $who a lead at ${o.company.ifBlank { "this company" }}."
+            }
             resetCapture()
             if (online) launchCloud(lead)
         }
@@ -580,6 +592,24 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         val fields = mutableMapOf<String, Any?>("status" to status)
         if (status == "followed_up" && lead.followedUpAt == null) fields["followedUpAt"] = System.currentTimeMillis()
         repo.updateLead(t.id, lead.id, fields)
+    }
+
+    fun deleteLead(lead: Lead) {
+        val t = team ?: return
+        repo.deleteLead(t.id, lead.id)
+        leads.removeAll { it.id == lead.id }
+        openLeadId = null
+        toast = "Lead deleted."
+    }
+
+    fun deleteAccount() {
+        if (!online) { error = "Deleting your account needs a connection."; return }
+        if (!isGuest && !repo.recentlySignedIn()) { error = "For your security, sign out, sign in again and then delete your account."; return }
+        authGuard("Deleting your account…") {
+            stopDictation()
+            repo.deleteAccount(myUid, profile?.teamId)
+            toast = "Your account and data were deleted."
+        }
     }
 
     override fun onCleared() { dictation.destroy() }
