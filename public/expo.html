@@ -1,0 +1,398 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MeetSnap for expo exhibitors: scan a card, send the follow-up in a minute</title>
+  <meta name="description" content="MeetSnap turns every visitor at your stall into a scored lead and a ready-to-send follow-up email before they leave. Free for your first expo." />
+  <meta property="og:title" content="MeetSnap: scan a card, send the follow-up in a minute" />
+  <meta property="og:description" content="Turn every visitor at your stall into a scored lead and a ready-to-send follow-up email. Free setup for your first expo." />
+  <meta property="og:type" content="website" />
+  <meta property="og:url" content="https://meetsnap-1f09da.web.app/expo" />
+  <meta property="og:image" content="https://meetsnap-1f09da.web.app/og-expo.png" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="theme-color" content="#2563eb" />
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+  <style>
+    :root {
+      --brand: #2563eb; --brand-2: #3b82f6; --teal: #2dd4bf;
+      --hot: #f97316; --warm: #eab308; --cold: #64748b;
+      --ink: #0f172a; --text: #334155; --muted: #64748b; --line: #e2e8f0; --bg: #f8fafc; --surface: #fff;
+      --graphite: #0b0f17; --graphite-2: #131a26; --graphite-3: #1d2635;
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; color: var(--text); background: var(--bg); line-height: 1.6; font-size: 16px; -webkit-font-smoothing: antialiased; }
+    a { color: var(--brand); }
+    .wrap { max-width: 1080px; margin: 0 auto; padding: 0 22px; }
+    h1, h2, h3 { color: var(--ink); line-height: 1.15; letter-spacing: -0.02em; margin: 0; }
+    h2 { font-size: clamp(26px, 3.6vw, 36px); }
+    h3 { font-size: 18px; letter-spacing: -0.01em; }
+    .eyebrow { font-size: 13px; font-weight: 650; letter-spacing: 0.06em; text-transform: uppercase; color: var(--brand); margin: 0 0 10px; }
+    .lead { font-size: 18px; color: var(--muted); margin: 14px 0 0; max-width: 620px; }
+
+    /* buttons */
+    .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; padding: 14px 22px; border-radius: 12px; font-weight: 650; font-size: 16px; text-decoration: none; border: 1px solid transparent; transition: transform .12s, box-shadow .12s, background .12s; }
+    .btn:hover { transform: translateY(-1px); }
+    .btn-primary { background: var(--brand); color: #fff; box-shadow: 0 8px 24px -8px rgba(37, 99, 235, .7); }
+    .btn-primary:hover { background: #1d4ed8; }
+    .btn-ghost { color: #e2e8f0; border-color: rgba(226, 232, 240, .25); }
+    .btn-ghost:hover { background: rgba(255, 255, 255, .06); }
+    .btn-light { color: var(--ink); border-color: var(--line); background: var(--surface); }
+
+    /* header */
+    header.top { position: sticky; top: 0; z-index: 10; background: rgba(11, 15, 23, .82); backdrop-filter: saturate(160%) blur(12px); border-bottom: 1px solid rgba(255, 255, 255, .06); }
+    header.top .wrap { display: flex; align-items: center; justify-content: space-between; height: 62px; }
+    .brand { display: flex; align-items: center; gap: 10px; color: #fff; font-weight: 700; text-decoration: none; font-size: 17px; }
+    .brand img { width: 28px; height: 28px; border-radius: 8px; }
+    header.top nav { display: flex; align-items: center; gap: 22px; }
+    header.top nav a { color: #cbd5e1; text-decoration: none; font-size: 15px; }
+    header.top nav a:hover { color: #fff; }
+    header.top nav .btn { padding: 9px 16px; font-size: 14px; color: #fff; }
+    @media (max-width: 720px) { header.top nav a:not(.btn) { display: none; } }
+
+    /* hero */
+    .hero { background: radial-gradient(1100px 520px at 85% -10%, rgba(59, 130, 246, .28), transparent 60%), radial-gradient(700px 400px at 0% 110%, rgba(45, 212, 191, .14), transparent 60%), var(--graphite); color: #cbd5e1; padding: 72px 0 84px; overflow: hidden; }
+    .hero .wrap { display: grid; grid-template-columns: 1.1fr .9fr; gap: 48px; align-items: center; }
+    .hero h1 { color: #fff; font-size: clamp(36px, 5.6vw, 58px); letter-spacing: -0.035em; }
+    .hero h1 em { font-style: normal; background: linear-gradient(90deg, #60a5fa, var(--teal)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+    .hero .lead { color: #94a3b8; font-size: 19px; }
+    .pill { display: inline-flex; align-items: center; gap: 8px; padding: 6px 12px; border-radius: 999px; font-size: 13px; font-weight: 600; color: #bfdbfe; background: rgba(59, 130, 246, .14); border: 1px solid rgba(96, 165, 250, .3); margin-bottom: 22px; }
+    .pill i { width: 7px; height: 7px; border-radius: 50%; background: var(--teal); box-shadow: 0 0 0 4px rgba(45, 212, 191, .2); }
+    .cta-row { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 30px; }
+    .fine { font-size: 14px; color: #64748b; margin-top: 16px; }
+    @media (max-width: 880px) { .hero .wrap { grid-template-columns: 1fr; } .hero { padding: 48px 0 64px; } }
+
+    /* phone mockup */
+    .phone { width: 300px; max-width: 100%; margin: 0 auto; background: var(--graphite-2); border: 1px solid #263042; border-radius: 34px; padding: 14px; box-shadow: 0 40px 80px -30px rgba(0, 0, 0, .8), 0 0 0 6px #0a0d14; position: relative; }
+    .screen { background: var(--graphite); border-radius: 24px; padding: 14px; min-height: 470px; font-size: 13px; color: #cbd5e1; }
+    .bar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+    .bar b { color: #fff; font-size: 14px; }
+    .ai { font-size: 11px; padding: 3px 8px; border-radius: 999px; background: rgba(45, 212, 191, .14); color: var(--teal); font-weight: 600; }
+    .card-scan { position: relative; background: #f8fafc; color: #0f172a; border-radius: 12px; padding: 14px; margin-bottom: 12px; overflow: hidden; }
+    .card-scan .n { font-weight: 700; font-size: 15px; }
+    .card-scan .t { color: #475569; font-size: 12px; }
+    .card-scan .c { font-size: 11px; color: #64748b; margin-top: 8px; }
+    .card-scan::after { content: ''; position: absolute; left: 0; right: 0; height: 2px; background: var(--teal); box-shadow: 0 0 14px 3px rgba(45, 212, 191, .7); top: 0; animation: scan 2.6s ease-in-out infinite; }
+    @keyframes scan { 0%, 100% { top: 6%; } 50% { top: 92%; } }
+    .corner { position: absolute; width: 14px; height: 14px; border-color: var(--brand-2); border-style: solid; }
+    .tl { top: 5px; left: 5px; border-width: 2px 0 0 2px; } .tr { top: 5px; right: 5px; border-width: 2px 2px 0 0; }
+    .bl { bottom: 5px; left: 5px; border-width: 0 0 2px 2px; } .br { bottom: 5px; right: 5px; border-width: 0 2px 2px 0; }
+    .note { background: var(--graphite-3); border-radius: 12px; padding: 10px 12px; margin-bottom: 12px; }
+    .note .lbl { font-size: 11px; color: #64748b; display: flex; align-items: center; gap: 6px; margin-bottom: 4px; }
+    .mic { width: 8px; height: 8px; border-radius: 50%; background: #ef4444; animation: pulse 1.2s infinite; }
+    @keyframes pulse { 50% { opacity: .3; } }
+    .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+    .chip { font-size: 10.5px; padding: 3px 8px; border-radius: 999px; border: 1px solid #334155; color: #cbd5e1; }
+    .chip.on { border-color: var(--brand-2); background: rgba(59, 130, 246, .18); color: #bfdbfe; }
+    .saved { display: flex; align-items: center; gap: 10px; background: rgba(249, 115, 22, .12); border: 1px solid rgba(249, 115, 22, .35); border-radius: 12px; padding: 10px 12px; margin-bottom: 12px; color: #fed7aa; font-weight: 600; font-size: 12.5px; }
+    .dot { width: 9px; height: 9px; border-radius: 50%; flex: none; }
+    .email { background: #fff; color: #0f172a; border-radius: 12px; padding: 11px 12px; font-size: 11.5px; line-height: 1.5; }
+    .email .s { font-weight: 700; margin-bottom: 4px; }
+    .email .send { display: block; text-align: center; margin-top: 9px; background: var(--brand); color: #fff; border-radius: 8px; padding: 7px; font-weight: 650; }
+
+    /* sections */
+    section { padding: 84px 0; }
+    section.alt { background: var(--surface); border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+    .head { max-width: 680px; margin-bottom: 44px; }
+    .grid3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; }
+    .grid2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 20px; }
+    @media (max-width: 860px) { .grid3, .grid2 { grid-template-columns: 1fr; } section { padding: 60px 0; } }
+    .box { background: var(--surface); border: 1px solid var(--line); border-radius: 18px; padding: 26px; }
+    section.alt .box { background: var(--bg); }
+    .box p { margin: 8px 0 0; color: var(--muted); }
+    .num { width: 38px; height: 38px; border-radius: 11px; display: grid; place-items: center; font-weight: 750; color: #fff; background: linear-gradient(135deg, var(--brand), var(--brand-2)); margin-bottom: 16px; }
+    .ico { width: 42px; height: 42px; border-radius: 12px; display: grid; place-items: center; margin-bottom: 16px; background: #eff6ff; color: var(--brand); }
+    .ico svg { width: 22px; height: 22px; }
+    .time { display: inline-block; font-size: 12.5px; font-weight: 650; color: #0f766e; background: #ccfbf1; padding: 2px 9px; border-radius: 999px; margin-top: 14px; }
+
+    /* before / after */
+    .ba { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+    @media (max-width: 860px) { .ba { grid-template-columns: 1fr; } }
+    .ba .box h3 { display: flex; align-items: center; gap: 10px; }
+    .ba ul { list-style: none; padding: 0; margin: 16px 0 0; }
+    .ba li { padding: 10px 0 10px 30px; border-top: 1px solid var(--line); position: relative; }
+    .ba li::before { position: absolute; left: 2px; top: 10px; font-weight: 800; }
+    .before li::before { content: '✕'; color: #ef4444; }
+    .after li::before { content: '✓'; color: #10b981; }
+    .after { border-color: #bfdbfe; box-shadow: 0 0 0 4px #eff6ff; }
+    .tag { font-size: 12px; font-weight: 650; padding: 3px 10px; border-radius: 999px; }
+    .tag.bad { background: #fee2e2; color: #b91c1c; } .tag.good { background: #dbeafe; color: #1d4ed8; }
+
+    /* temperature */
+    .temps { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 14px; }
+    .temp { display: inline-flex; align-items: center; gap: 7px; font-size: 13.5px; font-weight: 600; padding: 5px 12px; border-radius: 999px; background: var(--bg); border: 1px solid var(--line); color: var(--ink); }
+
+    /* offer */
+    .offer { background: radial-gradient(800px 400px at 100% 0%, rgba(59, 130, 246, .3), transparent 60%), var(--graphite); color: #cbd5e1; border-radius: 26px; padding: 52px; display: grid; grid-template-columns: 1.2fr .8fr; gap: 40px; align-items: center; }
+    .offer h2 { color: #fff; }
+    .offer ol { margin: 22px 0 0; padding: 0; list-style: none; counter-reset: s; }
+    .offer li { counter-increment: s; padding: 9px 0 9px 42px; position: relative; }
+    .offer li::before { content: counter(s); position: absolute; left: 0; top: 7px; width: 28px; height: 28px; border-radius: 8px; display: grid; place-items: center; background: rgba(59, 130, 246, .2); color: #93c5fd; font-weight: 700; font-size: 14px; }
+    .offer li b { color: #fff; }
+    .price { background: var(--graphite-2); border: 1px solid #263042; border-radius: 20px; padding: 30px; text-align: center; }
+    .price .big { font-size: 46px; font-weight: 800; color: #fff; letter-spacing: -0.03em; line-height: 1; }
+    .price .sub { color: #94a3b8; margin: 8px 0 22px; font-size: 15px; }
+    .price .btn { width: 100%; }
+    .price .fine { margin-top: 14px; }
+    @media (max-width: 860px) { .offer { grid-template-columns: 1fr; padding: 32px 24px; } }
+
+    /* faq */
+    details { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 18px 22px; }
+    details + details { margin-top: 12px; }
+    summary { cursor: pointer; font-weight: 650; color: var(--ink); list-style: none; display: flex; justify-content: space-between; gap: 16px; }
+    summary::-webkit-details-marker { display: none; }
+    summary::after { content: '+'; color: var(--brand); font-size: 22px; line-height: 1; }
+    details[open] summary::after { content: '−'; }
+    details p { margin: 12px 0 0; color: var(--muted); }
+
+    footer { border-top: 1px solid var(--line); padding: 30px 0 40px; color: var(--muted); font-size: 14px; }
+    footer .wrap { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 14px; }
+    footer a { color: var(--muted); margin-left: 18px; }
+    footer a:first-child { margin-left: 0; }
+
+    .sticky-cta { display: none; }
+    @media (max-width: 720px) {
+      .sticky-cta { display: block; position: fixed; left: 12px; right: 12px; bottom: 12px; z-index: 20; }
+      .sticky-cta .btn { width: 100%; }
+      footer { padding-bottom: 96px; }
+    }
+    @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+  </style>
+</head>
+<body>
+
+<header class="top">
+  <div class="wrap">
+    <a class="brand" href="/expo"><img src="/favicon.svg" alt="" />MeetSnap</a>
+    <nav>
+      <a href="#how">How it works</a>
+      <a href="#pilot">Free pilot</a>
+      <a href="#faq">FAQ</a>
+      <a class="btn btn-primary" data-book href="#pilot">Book a setup call</a>
+    </nav>
+  </div>
+</header>
+
+<div class="hero">
+  <div class="wrap">
+    <div>
+      <div class="pill"><i></i>Free setup for teams exhibiting at INDUSFOOD, Jan 8–10</div>
+      <h1>Scan a card.<br /><em>Send the follow-up in a minute.</em></h1>
+      <p class="lead">MeetSnap turns every visitor at your stall into a scored lead and a ready-to-send follow-up email, before they've walked to the next booth.</p>
+      <div class="cta-row">
+        <a class="btn btn-primary" data-book href="#pilot">Book a 15-minute setup call</a>
+        <a class="btn btn-ghost" href="/">Try it on your phone</a>
+      </div>
+      <p class="fine">No install. Works in the browser on any recent phone, including on patchy hall Wi-Fi.</p>
+    </div>
+
+    <div class="phone" aria-label="MeetSnap capturing a lead at an expo">
+      <div class="screen">
+        <div class="bar"><b>Capture</b><span class="ai">⚡ on-device AI</span></div>
+        <div class="card-scan">
+          <span class="corner tl"></span><span class="corner tr"></span><span class="corner bl"></span><span class="corner br"></span>
+          <div class="n">Ravi Kumar</div>
+          <div class="t">Head of Procurement · Gulf Fresh Foods LLC</div>
+          <div class="c">ravi.kumar@example.com · +971 50 000 0000</div>
+        </div>
+        <div class="note">
+          <div class="lbl"><span class="mic"></span>Voice note, 18 sec</div>
+          “Importer in Dubai. Wants samples of the masala range, 2 containers a month, decides with his CEO by February.”
+          <div class="chips"><span class="chip on">Wants samples</span><span class="chip on">Decision maker</span><span class="chip">Just browsing</span></div>
+        </div>
+        <div class="saved"><span class="dot" style="background: var(--hot)"></span>Hot lead saved: Ravi Kumar</div>
+        <div class="email">
+          <div class="s">Samples of our masala range for Gulf Fresh</div>
+          Hi Ravi, it was good to meet you at our stall today. You mentioned you're looking at two containers a month for the UAE…
+          <span class="send">Open in email</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<section>
+  <div class="wrap">
+    <div class="head">
+      <p class="eyebrow">The problem</p>
+      <h2>Three days at an expo. A stack of cards. Most never get a reply.</h2>
+      <p class="lead">Buyers visit dozens of stalls. The ones who hear back first remember you. Most teams get to the cards a week later, once the show is packed up.</p>
+    </div>
+    <div class="ba">
+      <div class="box before">
+        <h3><span class="tag bad">Today</span>After the expo</h3>
+        <ul>
+          <li>Cards in a pocket, a bag, a rubber band. Some get lost.</li>
+          <li>Nobody remembers who said what at 4 pm on day two.</li>
+          <li>Someone types them into Excel the next week.</li>
+          <li>Follow-ups go out late, and all sound the same.</li>
+          <li>The owner can't see which leads were followed up.</li>
+        </ul>
+      </div>
+      <div class="box after">
+        <h3><span class="tag good">With MeetSnap</span>At the stall</h3>
+        <ul>
+          <li>Snap the card: name, company, email and phone are filled in.</li>
+          <li>Say what they wanted in 20 seconds. Notes are saved with the lead.</li>
+          <li>Each lead is scored hot, warm or cold, with the reason.</li>
+          <li>A personal follow-up email is written for each one.</li>
+          <li>Owner sees every rep's leads live, and who's been followed up.</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="alt" id="how">
+  <div class="wrap">
+    <div class="head">
+      <p class="eyebrow">How it works</p>
+      <h2>One minute per visitor, done before they leave.</h2>
+    </div>
+    <div class="grid3">
+      <div class="box">
+        <div class="num">1</div>
+        <h3>Snap the card or badge</h3>
+        <p>Point the phone camera at the business card. MeetSnap reads the details. No card? Type them in.</p>
+        <span class="time">~5 seconds</span>
+      </div>
+      <div class="box">
+        <div class="num">2</div>
+        <h3>Speak a quick note</h3>
+        <p>“Wants samples, imports 2 containers a month, decides by February.” Tap chips like <i>Wants samples</i> or <i>Decision maker</i>.</p>
+        <span class="time">~20 seconds</span>
+      </div>
+      <div class="box">
+        <div class="num">3</div>
+        <h3>Send the follow-up</h3>
+        <p>The lead is scored and a personal email is drafted. Tap <b>Open in email</b> to send it from your own Gmail or Outlook.</p>
+        <span class="time">~30 seconds</span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <div class="head">
+      <p class="eyebrow">Built for the expo floor</p>
+      <h2>Made for small teams at busy stalls.</h2>
+    </div>
+    <div class="grid3">
+      <div class="box">
+        <div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 8.8a15 15 0 0 1 20 0"/><path d="M5 12.9a10 10 0 0 1 14 0"/><path d="M8.5 16.4a5 5 0 0 1 7 0"/><path d="M12 20h.01"/><path d="M3 3l18 18"/></svg></div>
+        <h3>Works without signal</h3>
+        <p>Expo halls have bad Wi-Fi. Leads are saved on the phone and sync, scored and emailed, once you're back online.</p>
+      </div>
+      <div class="box">
+        <div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.07-2.14 0-5.5 3-6.5.5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.15.43-2.29 1-3a2.5 2.5 0 0 0 2.5 2.5z"/></svg></div>
+        <h3>Hot leads first</h3>
+        <p>Every lead is scored on need, budget, authority and timeline, so the serious buyers get your attention first.</p>
+        <div class="temps"><span class="temp"><span class="dot" style="background: var(--hot)"></span>Hot</span><span class="temp"><span class="dot" style="background: var(--warm)"></span>Warm</span><span class="temp"><span class="dot" style="background: var(--cold)"></span>Cold</span></div>
+      </div>
+      <div class="box">
+        <div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg></div>
+        <h3>The whole team, live</h3>
+        <p>Reps join with a 6-letter code. The owner sees every lead, follow-up rate and response time as it happens.</p>
+      </div>
+      <div class="box">
+        <div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-10 6L2 7"/></svg></div>
+        <h3>Emails that sound like you</h3>
+        <p>Each draft mentions what the buyer actually said and proposes the right next step. Edit it, then send from your own email.</p>
+      </div>
+      <div class="box">
+        <div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/></svg></div>
+        <h3>Pipeline after the show</h3>
+        <p>Move leads from new to contacted to won on a simple board. Export to CSV for Excel or your CRM.</p>
+      </div>
+      <div class="box">
+        <div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg></div>
+        <h3>Your leads stay yours</h3>
+        <p>Only your team can see your leads. Delete a lead or your whole account at any time.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="alt" id="pilot">
+  <div class="wrap">
+    <div class="offer">
+      <div>
+        <p class="eyebrow" style="color:#93c5fd">Pilot for INDUSFOOD 2027</p>
+        <h2>Use MeetSnap free at your next expo.</h2>
+        <p class="lead" style="color:#94a3b8">I'm taking on a small number of exhibitor teams for INDUSFOOD, Jan 8–10 in Greater Noida.</p>
+        <ol>
+          <li><b>15-minute setup call</b> before the show: your team, your products, your reps' phones.</li>
+          <li><b>I'm at the venue all three days</b> in case anything needs fixing.</li>
+          <li><b>After the show,</b> we look at how many leads you followed up compared with your last expo.</li>
+          <li><b>We talk about pricing only if it helped,</b> for your next show.</li>
+        </ol>
+      </div>
+      <div class="price">
+        <div class="big">₹0</div>
+        <div class="sub">for your first expo<br />unlimited reps and leads</div>
+        <a class="btn btn-primary" data-book href="mailto:anshuraj.is.dev@gmail.com?subject=MeetSnap%20pilot%20at%20INDUSFOOD&amp;body=Company%3A%20%0AStall%20%2F%20hall%3A%20%0ANumber%20of%20people%20at%20the%20stall%3A%20%0AA%20good%20time%20for%20a%2015-minute%20call%3A%20">Book a 15-minute setup call</a>
+        <p class="fine">Limited spots, so I can support every team on the floor.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="faq">
+  <div class="wrap" style="max-width: 820px">
+    <div class="head">
+      <p class="eyebrow">Questions</p>
+      <h2>Before you try it</h2>
+    </div>
+    <details open>
+      <summary>Do our reps need to install anything?</summary>
+      <p>No. MeetSnap runs in the phone's browser; open the link and add it to the home screen. It works in recent Chrome on Android and in Safari on iPhone, and we check your reps' phones on the setup call. On newer Android phones and Chrome some of the AI runs on the phone itself, which is faster and works offline.</p>
+    </details>
+    <details>
+      <summary>Do visitors have to install anything or scan a QR code?</summary>
+      <p>No. Your rep photographs their business card or badge, the same as taking a photo. The visitor doesn't have to do anything.</p>
+    </details>
+    <details>
+      <summary>What happens if there's no internet in the hall?</summary>
+      <p>Keep capturing. Cards and notes are saved on the phone. When the phone is back online, the leads sync to your team, and the company research and follow-up emails are written automatically.</p>
+    </details>
+    <details>
+      <summary>Is the follow-up sent automatically?</summary>
+      <p>No, you stay in control. MeetSnap writes the draft; your rep reads it, edits it if needed and taps <b>Open in email</b> to send it from their own Gmail or Outlook, so replies come straight back to them.</p>
+    </details>
+    <details>
+      <summary>Can we get the leads into Excel or our CRM?</summary>
+      <p>Yes. Export all leads to a CSV file that opens in Excel or Google Sheets and imports into most CRMs. Tell us which CRM you use during the pilot.</p>
+    </details>
+    <details>
+      <summary>Who can see our leads, and what about the visitors' data?</summary>
+      <p>Only members of your team. Data is stored on Google Firebase. You can delete any lead, or your whole account, at any time. Details are in our <a href="/privacy">Privacy Policy</a>.</p>
+    </details>
+    <details>
+      <summary>What does it cost after the pilot?</summary>
+      <p>The first expo is free. If it helped, we agree a simple price per expo for your next show. There's no contract and nothing to cancel.</p>
+    </details>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap">
+    <span>© 2026 MeetSnap</span>
+    <span><a href="/">Open the app</a><a href="/privacy">Privacy</a><a href="/terms">Terms</a><a href="mailto:anshuraj.is.dev@gmail.com">Contact</a></span>
+  </div>
+</footer>
+
+<div class="sticky-cta"><a class="btn btn-primary" data-book href="#pilot">Book a free setup call</a></div>
+
+<script>
+  // Booking link: put a Calendly or Google Calendar booking page here and every "Book" button uses it.
+  // Left empty, the buttons go to the pilot section, whose button opens a pre-filled email.
+  const BOOKING_URL = '';
+  if (BOOKING_URL) {
+    document.querySelectorAll('[data-book]').forEach((a) => { a.href = BOOKING_URL; a.target = '_blank'; a.rel = 'noopener'; });
+  }
+</script>
+</body>
+</html>

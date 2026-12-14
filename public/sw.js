@@ -16,9 +16,9 @@ self.addEventListener('fetch', (e) => {
     e.respondWith(
       fetch(e.request)
         .then((r) => {
-          // Only the app itself is the offline shell, not the legal pages.
-          const legal = /^\/(privacy|terms|delete-account)(\.html)?$/.test(url.pathname);
-          if (r.ok && !legal) { const copy = r.clone(); caches.open(CACHE).then((c) => c.put('/index.html', copy)); }
+          // Only the app itself is the offline shell, not the legal pages or the landing page.
+          const notApp = /^\/(privacy|terms|delete-account|expo)(\.html)?$/.test(url.pathname);
+          if (r.ok && !notApp) { const copy = r.clone(); caches.open(CACHE).then((c) => c.put('/index.html', copy)); }
           return r;
         })
         .catch(() => caches.match('/index.html')),
